@@ -28,9 +28,9 @@ from codex_watch.notifier.base import (
     NotifierService,
 )
 
-NOTIFICATION_TITLE = "? Codex Finished"
-APPROVAL_NOTIFICATION_TITLE = "?? Codex Needs Approval"
-COMPLETION_MESSAGE = "Codex task completed"
+NOTIFICATION_TITLE = " Codex 任务完成"
+APPROVAL_NOTIFICATION_TITLE = " Codex 需要确认"
+COMPLETION_MESSAGE = "Codex task 完成"
 APPROVAL_MESSAGE = "Codex task awaiting approval"
 HOOK_SUCCESS_RESPONSE = {"continue": True, "suppressOutput": True}
 MAX_TASK_LENGTH = 300
