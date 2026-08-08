@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from codex_watch.config import Settings
+from codex_watch.notifier.bark import BarkNotifier
 from codex_watch.notifier.base import NotificationProvider
 from codex_watch.notifier.desktop import DesktopNotifier
 from codex_watch.notifier.ntfy import NtfyNotifier
@@ -21,7 +22,18 @@ def build_providers(settings: Settings, names: Iterable[str]) -> list[Notificati
     providers: list[NotificationProvider] = []
     for name in names:
         settings.validate_provider(name)
-        if name == "desktop":
+        if name == "bark":
+            providers.append(
+                BarkNotifier(
+                    server_url=settings.bark_server_url,
+                    device_key=settings.bark_device_key or "",
+                    level=settings.bark_level,
+                    sound=settings.bark_sound,
+                    icon=settings.bark_icon,
+                    group=settings.bark_group,
+                )
+            )
+        elif name == "desktop":
             providers.append(DesktopNotifier())
         elif name == "ntfy":
             providers.append(
