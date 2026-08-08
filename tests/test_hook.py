@@ -40,12 +40,13 @@ class FailingProvider(NotificationProvider):
 
 
 class HookTests(unittest.TestCase):
-    def test_stop_event_includes_prompt_project_and_directory(self) -> None:
+    def test_stop_event_includes_result_project_and_directory(self) -> None:
         provider = RecordingProvider()
         event = {
             "hook_event_name": "Stop",
             "stop_hook_active": False,
             "cwd": str(Path("C:/work/codex-watch-notifier")),
+            "last_assistant_message": "Implemented the notification change and ran tests.",
         }
         results = handle_stop_event(
             event,
@@ -55,8 +56,12 @@ class HookTests(unittest.TestCase):
         self.assertTrue(results[0].delivered)
         notification = provider.notifications[0]
         self.assertEqual(notification.title, NOTIFICATION_TITLE)
-        self.assertEqual(notification.title, "? Codex Finished")
-        self.assertIn("Improve completion notifications", notification.message)
+        self.assertEqual(notification.title, "✅ Codex 任务完成")
+        self.assertIn(
+            "Implemented the notification change and ran tests.",
+            notification.message,
+        )
+        self.assertNotIn("Improve completion notifications", notification.message)
         self.assertIn("Project: codex-watch-notifier", notification.message)
         self.assertIn(f"Directory: {event['cwd']}", notification.message)
 
@@ -67,7 +72,7 @@ class HookTests(unittest.TestCase):
             NotifierService([provider]),
         )
         self.assertEqual(provider.notifications[0].message, COMPLETION_MESSAGE)
-        self.assertEqual(provider.notifications[0].message, "Codex task completed")
+        self.assertEqual(provider.notifications[0].message, "Codex 任务已完成")
 
     def test_non_stop_and_continued_stop_events_are_ignored(self) -> None:
         provider = RecordingProvider()
@@ -99,6 +104,7 @@ class HookTests(unittest.TestCase):
             "turn_id": "turn-1",
             "stop_hook_active": False,
             "cwd": "C:/work/watch-project",
+            "last_assistant_message": "Added task-aware watch notifications.",
         }
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             "os.environ", {"NOTIFICATION_PROVIDERS": "desktop"}, clear=True
@@ -116,7 +122,8 @@ class HookTests(unittest.TestCase):
             self.assertEqual(list(state_dir.iterdir()), [])
 
         self.assertEqual(len(provider.notifications), 1)
-        self.assertIn(prompt_event["prompt"], provider.notifications[0].message)
+        self.assertIn("Added task-aware watch notifications.", provider.notifications[0].message)
+        self.assertNotIn(prompt_event["prompt"], provider.notifications[0].message)
         self.assertIn("Project: watch-project", provider.notifications[0].message)
 
     def test_permission_request_includes_context_and_safe_action(self) -> None:
@@ -143,7 +150,7 @@ class HookTests(unittest.TestCase):
         self.assertTrue(results[0].delivered)
         notification = provider.notifications[0]
         self.assertEqual(notification.title, APPROVAL_NOTIFICATION_TITLE)
-        self.assertEqual(notification.title, "?? Codex Needs Approval")
+        self.assertEqual(notification.title, "⚠️ Codex 需要确认")
         self.assertIn("Push version tag to GitHub", notification.message)
         self.assertIn(
             "Action: GH_TOKEN=[REDACTED] git push origin v1.0.0 "
@@ -199,6 +206,7 @@ class HookTests(unittest.TestCase):
                 **common,
                 "hook_event_name": "Stop",
                 "stop_hook_active": False,
+                "last_assistant_message": "Published version tag v1.0.0.",
             },
         ]
         outputs: list[dict[str, object]] = []
@@ -227,7 +235,8 @@ class HookTests(unittest.TestCase):
         self.assertEqual(provider.notifications[0].title, APPROVAL_NOTIFICATION_TITLE)
         self.assertEqual(provider.notifications[1].title, NOTIFICATION_TITLE)
         self.assertIn("Push version tag to GitHub", provider.notifications[0].message)
-        self.assertIn("Push version tag to GitHub", provider.notifications[1].message)
+        self.assertIn("Published version tag v1.0.0.", provider.notifications[1].message)
+        self.assertNotIn("Push version tag to GitHub", provider.notifications[1].message)
 
     @patch("codex_watch.hook.build_providers", return_value=[FailingProvider()])
     def test_permission_notification_failure_is_fail_open(self, build: object) -> None:

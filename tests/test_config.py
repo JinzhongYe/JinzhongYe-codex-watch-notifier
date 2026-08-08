@@ -46,6 +46,31 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ConfigurationError):
             settings.validate_provider("ntfy")
 
+    def test_bark_settings(self) -> None:
+        settings = Settings.from_environment(
+            {
+                "NOTIFICATION_PROVIDERS": "bark",
+                "BARK_SERVER_URL": "https://bark.example/",
+                "BARK_DEVICE_KEY": "device-key",
+                "BARK_LEVEL": "timeSensitive",
+                "BARK_SOUND": "bell",
+                "BARK_ICON": "https://example.com/icon.png",
+                "BARK_GROUP": "Codex",
+            }
+        )
+        settings.validate_provider("bark")
+        self.assertEqual(settings.bark_server_url, "https://bark.example")
+        self.assertEqual(settings.bark_device_key, "device-key")
+        self.assertEqual(settings.bark_level, "timeSensitive")
+        self.assertEqual(settings.bark_sound, "bell")
+        self.assertEqual(settings.bark_icon, "https://example.com/icon.png")
+        self.assertEqual(settings.bark_group, "Codex")
+
+    def test_missing_bark_device_key_is_rejected(self) -> None:
+        settings = Settings.from_environment({"NOTIFICATION_PROVIDERS": "bark"})
+        with self.assertRaises(ConfigurationError):
+            settings.validate_provider("bark")
+
     def test_dotenv_does_not_replace_existing_values(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / ".env"

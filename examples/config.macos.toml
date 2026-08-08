@@ -1,0 +1,10 @@
+# Add this top-level setting to ~/.codex/config.toml.
+# Replace both repository paths if you cloned the project elsewhere.
+notify = [
+  "/opt/homebrew/bin/python3",
+  "/absolute/path/to/codex-watch-notifier/scripts/codex_notify.py",
+  "--env-file",
+  "/absolute/path/to/codex-watch-notifier/.env",
+  "--provider",
+  "bark",
+]

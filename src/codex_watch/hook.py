@@ -28,9 +28,9 @@ from codex_watch.notifier.base import (
     NotifierService,
 )
 
-NOTIFICATION_TITLE = "? Codex Finished"
-APPROVAL_NOTIFICATION_TITLE = "?? Codex Needs Approval"
-COMPLETION_MESSAGE = "Codex task completed"
+NOTIFICATION_TITLE = "✅ Codex 任务完成"
+APPROVAL_NOTIFICATION_TITLE = "⚠️ Codex 需要确认"
+COMPLETION_MESSAGE = "Codex 任务已完成"
 APPROVAL_MESSAGE = "Codex task awaiting approval"
 HOOK_SUCCESS_RESPONSE = {"continue": True, "suppressOutput": True}
 MAX_TASK_LENGTH = 300
@@ -169,17 +169,29 @@ def _project_name(cwd: str) -> str:
     return re.split(r"[/\\]", cwd.rstrip("/\\"))[-1]
 
 
-def format_completion_message(event: dict[str, Any], context: TaskContext | None) -> str:
-    """Build a concise body containing the task and available project details."""
+def _completion_result(event: dict[str, Any]) -> str | None:
+    """Return the final assistant result from hook or native notify payloads."""
 
-    task = context.prompt if context is not None else COMPLETION_MESSAGE
+    for key in ("last_assistant_message", "last-assistant-message"):
+        value = event.get(key)
+        if isinstance(value, str) and value.strip():
+            result = _sanitize_text(value, limit=MAX_TASK_LENGTH)
+            if result:
+                return result
+    return None
+
+
+def format_completion_message(event: dict[str, Any], context: TaskContext | None) -> str:
+    """Build a concise body containing the result and available project details."""
+
+    result = _completion_result(event) or COMPLETION_MESSAGE
     cwd = _event_cwd(event, context)
     if cwd is None:
-        return task
+        return result
     project_name = _project_name(cwd)
     if project_name:
-        return f"{task}\nProject: {project_name}\nDirectory: {cwd}"
-    return f"{task}\nDirectory: {cwd}"
+        return f"{result}\nProject: {project_name}\nDirectory: {cwd}"
+    return f"{result}\nDirectory: {cwd}"
 
 
 def format_permission_message(event: dict[str, Any], context: TaskContext | None) -> str:

@@ -64,6 +64,12 @@ class Settings:
     ntfy_topic: str | None = None
     ntfy_token: str | None = None
     ntfy_priority: str = "default"
+    bark_server_url: str = "https://api.day.app"
+    bark_device_key: str | None = None
+    bark_level: str = "active"
+    bark_sound: str | None = None
+    bark_icon: str | None = None
+    bark_group: str = "Codex Watch"
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
     codex_command: str = "codex"
@@ -86,6 +92,12 @@ class Settings:
             ntfy_topic=values.get("NTFY_TOPIC") or None,
             ntfy_token=values.get("NTFY_TOKEN") or None,
             ntfy_priority=values.get("NTFY_PRIORITY", "default").strip() or "default",
+            bark_server_url=values.get("BARK_SERVER_URL", "https://api.day.app").rstrip("/"),
+            bark_device_key=values.get("BARK_DEVICE_KEY") or None,
+            bark_level=values.get("BARK_LEVEL", "active").strip() or "active",
+            bark_sound=values.get("BARK_SOUND") or None,
+            bark_icon=values.get("BARK_ICON") or None,
+            bark_group=values.get("BARK_GROUP", "Codex Watch").strip() or "Codex Watch",
             telegram_bot_token=values.get("TELEGRAM_BOT_TOKEN") or None,
             telegram_chat_id=values.get("TELEGRAM_CHAT_ID") or None,
             codex_command=values.get("CODEX_COMMAND", "codex").strip() or "codex",
@@ -97,7 +109,16 @@ class Settings:
     def validate_provider(self, name: str) -> None:
         """Validate settings needed by a single provider."""
 
-        if name == "ntfy":
+        if name == "bark":
+            if not self.bark_device_key:
+                raise ConfigurationError("Bark is enabled but BARK_DEVICE_KEY is missing")
+            if not self.bark_server_url:
+                raise ConfigurationError("Bark is enabled but BARK_SERVER_URL is empty")
+            if self.bark_level not in {"critical", "active", "timeSensitive", "passive"}:
+                raise ConfigurationError(
+                    "BARK_LEVEL must be critical, active, timeSensitive, or passive"
+                )
+        elif name == "ntfy":
             if not self.ntfy_topic:
                 raise ConfigurationError("ntfy is enabled but NTFY_TOPIC is missing")
             if not self.ntfy_server_url:
